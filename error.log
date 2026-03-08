@@ -6,3 +6,39 @@
 [2026-03-08 10:42:38 +0800] [3794883] [INFO] Booting worker with pid: 3794883
 [2026-03-08 10:42:38 +0800] [3794884] [INFO] Booting worker with pid: 3794884
 [2026-03-08 10:42:38 +0800] [3794885] [INFO] Booting worker with pid: 3794885
+[2026-03-08 10:54:00 +0800] [3794882] [INFO] Worker exiting (pid: 3794882)
+[2026-03-08 10:54:00 +0800] [3794878] [INFO] Handling signal: term
+[2026-03-08 10:54:00 +0800] [3794883] [INFO] Worker exiting (pid: 3794883)
+[2026-03-08 10:54:00 +0800] [3794884] [INFO] Worker exiting (pid: 3794884)
+[2026-03-08 10:54:00 +0800] [3794885] [INFO] Worker exiting (pid: 3794885)
+[2026-03-08 10:54:00 +0800] [3794878] [INFO] Worker (pid:3794882) was sent SIGTERM!
+[2026-03-08 10:54:00 +0800] [3794878] [INFO] Worker (pid:3794883) was sent SIGTERM!
+[2026-03-08 10:54:00 +0800] [3794878] [INFO] Worker (pid:3794884) was sent SIGTERM!
+[2026-03-08 10:54:00 +0800] [3794878] [INFO] Worker (pid:3794885) was sent SIGTERM!
+[2026-03-08 10:54:00 +0800] [3794878] [INFO] Shutting down: Master
+[2026-03-08 10:54:04 +0800] [3801887] [INFO] Starting gunicorn 25.1.0
+[2026-03-08 10:54:04 +0800] [3801887] [INFO] Listening at: http://0.0.0.0:5000 (3801887)
+[2026-03-08 10:54:04 +0800] [3801887] [INFO] Using worker: sync
+[2026-03-08 10:54:04 +0800] [3801887] [INFO] Control socket listening at /root/video-parser/gunicorn.ctl
+[2026-03-08 10:54:04 +0800] [3801889] [INFO] Booting worker with pid: 3801889
+[2026-03-08 10:54:05 +0800] [3801890] [INFO] Booting worker with pid: 3801890
+[2026-03-08 10:54:05 +0800] [3801891] [INFO] Booting worker with pid: 3801891
+[2026-03-08 10:54:05 +0800] [3801892] [INFO] Booting worker with pid: 3801892
+[2026-03-08 11:00:00 +0800] [3801889] [INFO] Worker exiting (pid: 3801889)
+[2026-03-08 11:00:00 +0800] [3801890] [INFO] Worker exiting (pid: 3801890)
+[2026-03-08 11:00:00 +0800] [3801891] [INFO] Worker exiting (pid: 3801891)
+[2026-03-08 11:00:00 +0800] [3801892] [INFO] Worker exiting (pid: 3801892)
+[2026-03-08 11:00:00 +0800] [3801887] [INFO] Handling signal: term
+[2026-03-08 11:00:00 +0800] [3801887] [INFO] Worker (pid:3801889) was sent SIGTERM!
+[2026-03-08 11:00:00 +0800] [3801887] [INFO] Worker (pid:3801890) was sent SIGTERM!
+[2026-03-08 11:00:00 +0800] [3801887] [INFO] Worker (pid:3801891) was sent SIGTERM!
+[2026-03-08 11:00:00 +0800] [3801887] [INFO] Worker (pid:3801892) was sent SIGTERM!
+[2026-03-08 11:00:00 +0800] [3801887] [INFO] Shutting down: Master
+[2026-03-08 11:00:06 +0800] [3804782] [INFO] Starting gunicorn 25.1.0
+[2026-03-08 11:00:06 +0800] [3804782] [INFO] Listening at: http://0.0.0.0:5000 (3804782)
+[2026-03-08 11:00:06 +0800] [3804782] [INFO] Using worker: sync
+[2026-03-08 11:00:06 +0800] [3804782] [INFO] Control socket listening at /root/video-parser/gunicorn.ctl
+[2026-03-08 11:00:06 +0800] [3804788] [INFO] Booting worker with pid: 3804788
+[2026-03-08 11:00:06 +0800] [3804789] [INFO] Booting worker with pid: 3804789
+[2026-03-08 11:00:06 +0800] [3804790] [INFO] Booting worker with pid: 3804790
+[2026-03-08 11:00:06 +0800] [3804791] [INFO] Booting worker with pid: 3804791

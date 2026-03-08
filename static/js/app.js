@@ -178,6 +178,13 @@ function createDownloadItem(format, index) {
     
     const typeLabel = getTypeLabel(format.type);
     const urlDisplay = truncateUrl(format.url);
+    const referer = format.referer || '';
+    
+    // 构建下载链接（包含referer）
+    let downloadUrl = `/api/download?url=${encodeURIComponent(format.url)}&filename=${encodeURIComponent(getFilename())}`;
+    if (referer) {
+        downloadUrl += `&referer=${encodeURIComponent(referer)}`;
+    }
     
     div.innerHTML = `
         <div class="download-info">
@@ -190,12 +197,11 @@ function createDownloadItem(format, index) {
                 <i class="fas fa-copy"></i> 复制
             </button>
             ${format.type === 'direct' || format.type === 'm3u8' ? `
-                <button class="btn btn-success" onclick="playVideo('${format.url}')">
+                <button class="btn btn-success" onclick="playVideo('${format.url}', '${referer}')">
                     <i class="fas fa-play"></i> 播放
                 </button>
             ` : ''}
-            <a href="/api/download?url=${encodeURIComponent(format.url)}&filename=${encodeURIComponent(getFilename())}" 
-               class="btn btn-primary" target="_blank">
+            <a href="${downloadUrl}" class="btn btn-primary" target="_blank">
                 <i class="fas fa-download"></i> 下载
             </a>
         </div>
@@ -336,11 +342,17 @@ function fallbackCopy(text) {
     document.body.removeChild(textarea);
 }
 
-window.playVideo = function(url) {
+window.playVideo = function(url, referer) {
     if (!url) return;
     
+    // 构建代理URL，包含referer
+    let proxyUrl = `/api/proxy?url=${encodeURIComponent(url)}`;
+    if (referer) {
+        proxyUrl += `&referer=${encodeURIComponent(referer)}`;
+    }
+    
     // 设置视频源
-    videoPlayer.src = `/api/proxy?url=${encodeURIComponent(url)}`;
+    videoPlayer.src = proxyUrl;
     
     // 显示模态框
     videoModal.style.display = 'flex';
@@ -363,11 +375,13 @@ document.getElementById('videoThumbnail').addEventListener('click', () => {
     if (currentResult && currentResult.formats) {
         const directFormat = currentResult.formats.find(f => f.type === 'direct');
         if (directFormat) {
-            playVideo(directFormat.url);
+            playVideo(directFormat.url, directFormat.referer || '');
         } else if (currentResult.formats.length > 0) {
             // 否则打开第一个链接
             const firstFormat = currentResult.formats[0];
             if (firstFormat.type === 'embed') {
+                window.open(firstFormat.url, '_blank');
+            } else if (firstFormat.type === 'web') {
                 window.open(firstFormat.url, '_blank');
             }
         }

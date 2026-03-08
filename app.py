@@ -49,7 +49,7 @@ class VideoParser:
 
 
 class BilibiliParser(VideoParser):
-    """B站视频解析器"""
+    """B站视频解析器 - 支持获取真实视频地址"""
     
     def parse(self):
         try:
@@ -57,23 +57,41 @@ class BilibiliParser(VideoParser):
             bvid_match = re.search(r'BV\w+', self.url)
             avid_match = re.search(r'av(\d+)', self.url)
             
+            bvid = None
+            avid = None
+            
             if bvid_match:
                 bvid = bvid_match.group()
-                api_url = f'https://api.bilibili.com/x/web-interface/view?bvid={bvid}'
             elif avid_match:
                 avid = avid_match.group(1)
-                api_url = f'https://api.bilibili.com/x/web-interface/view?aid={avid}'
             else:
+                # 尝试短链接
+                if 'b23.tv' in self.url:
+                    resp = self.session.head(self.url, headers=self.headers, allow_redirects=True, timeout=10)
+                    redirect_url = resp.url
+                    bvid_match = re.search(r'BV\w+', redirect_url)
+                    if bvid_match:
+                        bvid = bvid_match.group()
+                
+            if not bvid and not avid:
                 return {'error': '无法识别B站视频ID'}
             
-            # 获取视频信息
-            resp = self.session.get(api_url, headers=self.headers, timeout=10)
-            data = resp.json()
+            # 1. 获取视频基本信息
+            if bvid:
+                info_url = f'https://api.bilibili.com/x/web-interface/view?bvid={bvid}'
+            else:
+                info_url = f'https://api.bilibili.com/x/web-interface/view?aid={avid}'
             
-            if data.get('code') != 0:
-                return {'error': f"API错误: {data.get('message', '未知错误')}"}
+            resp = self.session.get(info_url, headers=self.headers, timeout=10)
+            info_data = resp.json()
             
-            video_info = data['data']
+            if info_data.get('code') != 0:
+                return {'error': f"获取视频信息失败: {info_data.get('message', '未知错误')}"}
+            
+            video_info = info_data['data']
+            aid = video_info.get('aid')
+            cid = video_info.get('cid')
+            bvid = video_info.get('bvid')
             
             result = {
                 'title': video_info.get('title', '未知标题'),
@@ -84,17 +102,169 @@ class BilibiliParser(VideoParser):
                 'formats': []
             }
             
-            # 获取视频下载地址需要登录，这里返回页面地址
-            result['formats'].append({
-                'quality': '在线播放',
-                'url': self.url,
-                'type': 'web'
-            })
+            # 2. 尝试获取视频下载地址
+            video_urls = self._get_video_urls(aid, cid, bvid)
+            
+            if video_urls:
+                result['formats'].extend(video_urls)
+            else:
+                # 如果获取不到直接地址，添加页面链接
+                result['formats'].append({
+                    'quality': '在线播放',
+                    'url': self.url,
+                    'type': 'web'
+                })
             
             return result
             
         except Exception as e:
+            import traceback
+            traceback.print_exc()
             return {'error': f'解析失败: {str(e)}'}
+    
+    def _get_video_urls(self, aid, cid, bvid):
+        """获取B站视频真实地址 - 获取多清晰度"""
+        formats = []
+        found_urls = set()  # 去重
+        referer = f'https://www.bilibili.com/video/{bvid}'
+        
+        # 方法1: 获取多清晰度视频 (最高优先级)
+        try:
+            headers = self.headers.copy()
+            headers['Referer'] = referer
+            
+            # 清晰度映射
+            quality_map = {
+                127: '8K', 126: '杜比视界', 125: 'HDR', 120: '4K',
+                116: '1080P60', 112: '1080P+', 80: '1080P',
+                74: '720P60', 64: '720P', 32: '480P', 16: '360P'
+            }
+            
+            # 先尝试获取高清晰度 (1080P+)
+            api_url = f'https://api.bilibili.com/x/player/playurl?bvid={bvid}&cid={cid}&qn=120&fnval=0&fourk=1'
+            resp = self.session.get(api_url, headers=headers, timeout=10)
+            data = resp.json()
+            
+            if data.get('code') == 0 and data.get('data'):
+                data_obj = data['data']
+                accept_quality = data_obj.get('accept_quality', [])
+                
+                # 获取每个清晰度的URL
+                for qn in accept_quality[:4]:  # 最多前4个清晰度
+                    try:
+                        qn_api = f'https://api.bilibili.com/x/player/playurl?bvid={bvid}&cid={cid}&qn={qn}&fnval=0'
+                        qn_resp = self.session.get(qn_api, headers=headers, timeout=10)
+                        qn_data = qn_resp.json()
+                        
+                        if qn_data.get('code') == 0:
+                            durl = qn_data['data'].get('durl', [])
+                            if durl:
+                                video_url = durl[0].get('url')
+                                size = durl[0].get('size', 0)
+                                
+                                if video_url and video_url not in found_urls:
+                                    found_urls.add(video_url)
+                                    quality_name = quality_map.get(qn, f'清晰度{qn}')
+                                    size_str = f' ({round(size/1024/1024, 1)}MB)' if size else ''
+                                    
+                                    formats.append({
+                                        'quality': f'{quality_name}{size_str}',
+                                        'url': video_url,
+                                        'type': 'direct',
+                                        'referer': referer  # 添加referer用于下载
+                                    })
+                    except:
+                        continue
+                        
+        except Exception as e:
+            pass
+        
+        # 方法2: 如果上面失败，使用备用方式
+        if not formats:
+            try:
+                backup_qualities = [80, 64, 32, 16]
+                headers = self.headers.copy()
+                headers['Referer'] = referer
+                
+                for qn in backup_qualities:
+                    try:
+                        api_url = f'https://api.bilibili.com/x/player/playurl?bvid={bvid}&cid={cid}&qn={qn}&fnval=0'
+                        resp = self.session.get(api_url, headers=headers, timeout=10)
+                        data = resp.json()
+                        
+                        if data.get('code') == 0:
+                            durl = data['data'].get('durl', [])
+                            if durl:
+                                video_url = durl[0].get('url')
+                                size = durl[0].get('size', 0)
+                                
+                                if video_url and video_url not in found_urls:
+                                    found_urls.add(video_url)
+                                    quality_name = quality_map.get(qn, f'清晰度{qn}')
+                                    size_str = f' ({round(size/1024/1024, 1)}MB)' if size else ''
+                                    
+                                    formats.append({
+                                        'quality': f'{quality_name}{size_str}',
+                                        'url': video_url,
+                                        'type': 'direct',
+                                        'referer': referer
+                                    })
+                    except:
+                        continue
+                        
+            except Exception as e:
+                pass
+        
+        # 方法3: 尝试解析HTML页面获取视频地址
+        if not formats:
+            try:
+                video_page_url = f'https://www.bilibili.com/video/{bvid}'
+                headers = self.headers.copy()
+                headers['Referer'] = 'https://www.bilibili.com'
+                
+                resp = self.session.get(video_page_url, headers=headers, timeout=15)
+                html = resp.text
+                
+                # 尝试从页面中提取__playinfo__
+                playinfo_match = re.search(r'<script>window\.__playinfo__=({.+?})</script>', html)
+                if playinfo_match:
+                    playinfo = json.loads(playinfo_match.group(1))
+                    data_obj = playinfo.get('data', {})
+                    
+                    # 优先durl格式
+                    if 'durl' in data_obj:
+                        for i, item in enumerate(data_obj['durl'][:3]):
+                            video_url = item.get('url')
+                            if video_url and video_url not in found_urls:
+                                found_urls.add(video_url)
+                                formats.append({
+                                    'quality': f'视频源 {i+1}',
+                                    'url': video_url,
+                                    'type': 'direct',
+                                    'referer': referer
+                                })
+                    
+                    # dash格式
+                    elif 'dash' in data_obj:
+                        dash = data_obj['dash']
+                        video_list = dash.get('video', [])
+                        
+                        for video in video_list[:3]:
+                            base_url = video.get('baseUrl') or video.get('base_url')
+                            if base_url and base_url not in found_urls:
+                                found_urls.add(base_url)
+                                qid = video.get('id', 0)
+                                quality_name = quality_map.get(qid, f'清晰度{qid}')
+                                formats.append({
+                                    'quality': f'{quality_name} (DASH)',
+                                    'url': base_url,
+                                    'type': 'direct',
+                                    'referer': referer
+                                })
+            except Exception as e:
+                pass
+        
+        return formats
 
 
 class YouTubeParser(VideoParser):
@@ -390,33 +560,53 @@ def parse_video():
 
 @app.route('/api/proxy')
 def proxy():
-    """代理请求，用于绕过跨域"""
+    """代理请求，用于绕过跨域和Referer限制"""
     url = request.args.get('url')
+    referer = request.args.get('referer', '')
+    
     if not url:
         return jsonify({'error': '缺少URL参数'}), 400
     
     try:
         headers = {
             'User-Agent': USER_AGENTS['pc'],
-            'Referer': request.headers.get('Referer', ''),
+            'Accept': '*/*',
+            'Accept-Encoding': 'gzip, deflate, br',
+            'Connection': 'keep-alive',
         }
         
-        resp = requests.get(url, headers=headers, stream=True, timeout=30)
+        # 自动判断或手动指定referer
+        if not referer:
+            if 'bilibili' in url or 'bilivideo' in url or 'akamaized' in url:
+                referer = 'https://www.bilibili.com'
+            elif 'douyin' in url:
+                referer = 'https://www.douyin.com'
         
-        excluded_headers = ['content-encoding', 'content-length', 'transfer-encoding', 'connection']
-        headers = [(name, value) for (name, value) in resp.raw.headers.items() 
-                   if name.lower() not in excluded_headers]
+        if referer:
+            headers['Referer'] = referer
         
-        return Response(resp.content, resp.status_code, headers)
+        # 支持Range请求（视频拖动）
+        range_header = request.headers.get('Range')
+        if range_header:
+            headers['Range'] = range_header
+        
+        resp = requests.get(url, headers=headers, stream=True, timeout=60)
+        
+        excluded_headers = ['content-encoding', 'transfer-encoding', 'connection']
+        response_headers = [(name, value) for (name, value) in resp.raw.headers.items() 
+                           if name.lower() not in excluded_headers]
+        
+        return Response(resp.iter_content(chunk_size=8192), resp.status_code, response_headers)
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
 
 @app.route('/api/download')
 def download():
-    """下载视频（代理）"""
+    """下载视频（代理）- 支持B站等需要Referer的视频"""
     url = request.args.get('url')
-    filename = request.args.get('filename', 'video')
+    filename = request.args.get('filename', 'video.mp4')
+    referer = request.args.get('referer', '')
     
     if not url:
         return jsonify({'error': '缺少URL参数'}), 400
@@ -424,16 +614,43 @@ def download():
     try:
         headers = {
             'User-Agent': USER_AGENTS['pc'],
+            'Accept': '*/*',
+            'Accept-Encoding': 'gzip, deflate, br',
+            'Connection': 'keep-alive',
         }
+        
+        # 根据URL自动判断Referer
+        if not referer:
+            if 'bilibili' in url or 'bilivideo' in url or 'akamaized' in url:
+                referer = 'https://www.bilibili.com'
+            elif 'douyin' in url:
+                referer = 'https://www.douyin.com'
+        
+        if referer:
+            headers['Referer'] = referer
+        
+        # 获取原始请求中的Range头（支持断点续传）
+        range_header = request.headers.get('Range')
+        if range_header:
+            headers['Range'] = range_header
         
         resp = requests.get(url, headers=headers, stream=True, timeout=120)
         
+        # 构建响应头
+        response_headers = {
+            'Content-Disposition': f'attachment; filename="{filename}"',
+            'Accept-Ranges': 'bytes',
+        }
+        
+        # 复制重要的响应头
+        for header in ['Content-Type', 'Content-Length', 'Content-Range']:
+            if header in resp.headers:
+                response_headers[header] = resp.headers[header]
+        
         return Response(
             resp.iter_content(chunk_size=8192),
-            content_type=resp.headers.get('content-type', 'application/octet-stream'),
-            headers={
-                'Content-Disposition': f'attachment; filename="{filename}"'
-            }
+            resp.status_code,
+            headers=response_headers
         )
     except Exception as e:
         return jsonify({'error': str(e)}), 500
