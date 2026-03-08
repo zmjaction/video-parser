@@ -1,0 +1,8 @@
+[2026-03-08 10:42:38 +0800] [3794878] [INFO] Starting gunicorn 25.1.0
+[2026-03-08 10:42:38 +0800] [3794878] [INFO] Listening at: http://0.0.0.0:5000 (3794878)
+[2026-03-08 10:42:38 +0800] [3794878] [INFO] Using worker: sync
+[2026-03-08 10:42:38 +0800] [3794878] [INFO] Control socket listening at /root/video-parser/gunicorn.ctl
+[2026-03-08 10:42:38 +0800] [3794882] [INFO] Booting worker with pid: 3794882
+[2026-03-08 10:42:38 +0800] [3794883] [INFO] Booting worker with pid: 3794883
+[2026-03-08 10:42:38 +0800] [3794884] [INFO] Booting worker with pid: 3794884
+[2026-03-08 10:42:38 +0800] [3794885] [INFO] Booting worker with pid: 3794885

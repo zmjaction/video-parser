@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>视频解析工具 - 在线视频下载</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">
+                <i class="fas fa-video"></i>
+                <span>VideoParser</span>
+            </div>
+            <nav class="nav">
+                <a href="#" class="active">首页</a>
+                <a href="#features">功能</a>
+                <a href="#about">关于</a>
+            </nav>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main">
+            <!-- Hero Section -->
+            <section class="hero">
+                <h1>在线视频解析工具</h1>
+                <p class="subtitle">支持 B站、YouTube、抖音、微博 等多个平台的视频解析</p>
+                
+                <!-- Input Area -->
+                <div class="input-section">
+                    <div class="input-wrapper">
+                        <i class="fas fa-link"></i>
+                        <input 
+                            type="text" 
+                            id="videoUrl" 
+                            placeholder="粘贴视频链接，例如：https://www.bilibili.com/video/BV..."
+                            autocomplete="off"
+                        >
+                        <button id="clearBtn" class="clear-btn" style="display:none;">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <button id="parseBtn" class="parse-btn">
+                        <i class="fas fa-search"></i>
+                        开始解析
+                    </button>
+                </div>
+
+                <!-- Options -->
+                <div class="options">
+                    <div class="option-group">
+                        <label>User-Agent:</label>
+                        <select id="userAgent">
+                            <option value="pc">电脑浏览器 (PC)</option>
+                            <option value="mobile">手机浏览器 (Mobile)</option>
+                            <option value="spider">搜索引擎蜘蛛</option>
+                        </select>
+                    </div>
+                    <div class="option-group">
+                        <label class="checkbox">
+                            <input type="checkbox" id="fakeIp">
+                            <span>模拟随机IP</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Supported Platforms -->
+                <div class="platforms">
+                    <span class="label">支持平台:</span>
+                    <div class="platform-icons">
+                        <span class="platform" title="Bilibili"><i class="fab fa-bilibili"></i> B站</span>
+                        <span class="platform" title="YouTube"><i class="fab fa-youtube"></i> YouTube</span>
+                        <span class="platform" title="抖音"><i class="fab fa-tiktok"></i> 抖音</span>
+                        <span class="platform" title="微博"><i class="fab fa-weibo"></i> 微博</span>
+                        <span class="platform" title="其他"><i class="fas fa-globe"></i> 其他网站</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Loading -->
+            <div id="loading" class="loading" style="display:none;">
+                <div class="spinner"></div>
+                <p>正在解析视频，请稍候...</p>
+            </div>
+
+            <!-- Error Message -->
+            <div id="errorMsg" class="error-message" style="display:none;">
+                <i class="fas fa-exclamation-circle"></i>
+                <span id="errorText"></span>
+            </div>
+
+            <!-- Result Section -->
+            <section id="result" class="result" style="display:none;">
+                <div class="result-card">
+                    <!-- Video Info -->
+                    <div class="video-info">
+                        <div class="video-thumbnail" id="videoThumbnail">
+                            <img src="" alt="视频封面" id="thumbImg">
+                            <div class="play-overlay">
+                                <i class="fas fa-play"></i>
+                            </div>
+                        </div>
+                        <div class="video-meta">
+                            <h2 id="videoTitle">视频标题</h2>
+                            <p id="videoDesc" class="description"></p>
+                            <div class="meta-items">
+                                <span class="meta-item">
+                                    <i class="fas fa-user"></i>
+                                    <span id="videoAuthor">作者</span>
+                                </span>
+                                <span class="meta-item" id="durationItem" style="display:none;">
+                                    <i class="fas fa-clock"></i>
+                                    <span id="videoDuration">00:00</span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Download Links -->
+                    <div class="download-section">
+                        <h3><i class="fas fa-download"></i> 下载链接</h3>
+                        <div id="downloadList" class="download-list">
+                            <!-- Dynamic content -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Features Section -->
+            <section id="features" class="features">
+                <h2>使用说明</h2>
+                <div class="feature-grid">
+                    <div class="feature-item">
+                        <div class="feature-icon">
+                            <i class="fas fa-copy"></i>
+                        </div>
+                        <h3>1. 复制链接</h3>
+                        <p>找到你想下载的视频，复制视频页面的URL链接</p>
+                    </div>
+                    <div class="feature-item">
+                        <div class="feature-icon">
+                            <i class="fas fa-paste"></i>
+                        </div>
+                        <h3>2. 粘贴解析</h3>
+                        <p>将链接粘贴到输入框，点击"开始解析"按钮</p>
+                    </div>
+                    <div class="feature-item">
+                        <div class="feature-icon">
+                            <i class="fas fa-cloud-download-alt"></i>
+                        </div>
+                        <h3>3. 下载视频</h3>
+                        <p>等待解析完成，选择你想要的格式下载或预览</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- About Section -->
+            <section id="about" class="about">
+                <h2>关于工具</h2>
+                <div class="about-content">
+                    <p>VideoParser 是一个免费的在线视频解析工具，旨在帮助用户备份和收藏个人喜爱的视频内容。</p>
+                    <p>本工具仅用于学习和研究目的，请在遵守相关法律法规和平台使用协议的前提下使用。</p>
+                    <div class="tips">
+                        <h4><i class="fas fa-lightbulb"></i> 温馨提示</h4>
+                        <ul>
+                            <li>部分平台视频可能需要登录才能获取完整信息</li>
+                            <li>如果解析失败，可以尝试切换User-Agent或开启模拟IP</li>
+                            <li>请尊重版权，仅下载你有权访问的视频内容</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>&copy; 2024 VideoParser. 仅供学习研究使用。</p>
+        </footer>
+    </div>
+
+    <!-- Video Player Modal -->
+    <div id="videoModal" class="modal" style="display:none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>视频预览</h3>
+                <button class="close-btn" onclick="closeModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <video id="videoPlayer" controls>
+                    <p>您的浏览器不支持HTML5视频播放</p>
+                </video>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
